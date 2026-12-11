@@ -25,7 +25,7 @@ function Show-Step {
 function Download-WithProgress {
     param([string]$Url, [string]$OutFile, [string]$Label)
     $req = [System.Net.HttpWebRequest]::Create($Url)
-    $req.UserAgent = "Wooper-Installer/0.3.2"
+    $req.UserAgent = "Wooper-Installer/0.3.3"
     $req.AllowAutoRedirect = $true
     $req.Timeout = 30000
     $resp = $req.GetResponse()

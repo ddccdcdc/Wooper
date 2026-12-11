@@ -172,18 +172,43 @@ def apply_updates(components: List[str] | None = None) -> Dict[str, Any]:
                     req = urllib.request.Request(zip_url, headers={"User-Agent": f"Wooper/{__version__}"})
                     with urllib.request.urlopen(req, timeout=30.0) as resp:
                         raw_zip = resp.read()
+                    # Clean up any leftover .old binaries from a previous self-update
+                    for stale in repo_root.rglob("*.old"):
+                        try:
+                            stale.unlink()
+                        except Exception:
+                            pass
                     with zipfile.ZipFile(io.BytesIO(raw_zip)) as zf:
                         prefix = zf.namelist()[0].split("/")[0] + "/"
                         for member in zf.infolist():
                             if member.is_dir() or not member.filename.startswith(prefix):
                                 continue
                             rel = member.filename[len(prefix):]
-                            if not rel or rel.startswith("runtime/") or rel == "wooper.exe":
+                            if not rel or rel.startswith("runtime/"):
                                 continue
                             dest = repo_root / rel
                             dest.parent.mkdir(parents=True, exist_ok=True)
-                            with zf.open(member) as src_f, open(dest, "wb") as dst_f:
-                                shutil.copyfileobj(src_f, dst_f)
+                            with zf.open(member) as src_f:
+                                new_bytes = src_f.read()
+                            # Skip writing if file is already identical (avoids touching locked DLLs/EXEs)
+                            if dest.exists():
+                                try:
+                                    if dest.read_bytes() == new_bytes:
+                                        continue
+                                except Exception:
+                                    pass
+                            try:
+                                dest.write_bytes(new_bytes)
+                            except PermissionError:
+                                # Windows allows renaming a loaded .dll/.exe so the new version can take its place
+                                backup = dest.with_name(dest.name + ".old")
+                                try:
+                                    if backup.exists():
+                                        backup.unlink()
+                                except Exception:
+                                    pass
+                                dest.rename(backup)
+                                dest.write_bytes(new_bytes)
                     subprocess.run(
                         _pip_install_cmd("-e", str(repo_root), "--no-build-isolation", "--no-deps"),
                         capture_output=True,

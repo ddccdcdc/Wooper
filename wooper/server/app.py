@@ -1,5 +1,5 @@
 """
-Wooper Enterprise HTTP Inference Server (v0.3.2):
+Wooper Enterprise HTTP Inference Server (v0.3.3):
   - Concurrent multi-user async request handling with global concurrency semaphore
   - Simultaneous multi-model residency (/api/load, /api/unload, /api/ps)
   - Full OpenAI API compatibility:
