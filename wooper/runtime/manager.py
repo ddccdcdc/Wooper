@@ -84,6 +84,27 @@ class WooperEngine:
         entry = self.registry.get(model_ref)
         if entry is not None:
             return entry
+        # Allow passing a direct http(s) model URL (e.g. .onnx or .gguf) — auto-downloads & caches!
+        if model_ref.startswith(("http://", "https://")):
+            import urllib.request
+            try:
+                import truststore
+                truststore.inject_into_ssl()
+            except Exception:
+                pass
+            dl_dir = self.registry.root / "downloads"
+            dl_dir.mkdir(parents=True, exist_ok=True)
+            fname = Path(model_ref.split("?")[0]).name or "model.onnx"
+            dest = dl_dir / fname
+            if not dest.exists():
+                req = urllib.request.Request(model_ref, headers={"User-Agent": "Wooper/0.3.4"})
+                with urllib.request.urlopen(req, timeout=120.0) as resp, open(dest, "wb") as f:
+                    while True:
+                        chunk = resp.read(65536)
+                        if not chunk:
+                            break
+                        f.write(chunk)
+            model_ref = str(dest)
         p = Path(model_ref)
         if p.exists():
             info = detect_model_format(p)
@@ -112,6 +133,9 @@ class WooperEngine:
         if meta.get("source_kind") in ("gguf_file", "llm_gguf_dir"):
             total_b = int(meta.get("total_source_bytes", woop_p.stat().st_size))
             return meta, "llm", total_b, None
+        if meta.get("source_kind") in ("onnx", "onnx_dir"):
+            total_b = int(meta.get("total_source_bytes", woop_p.stat().st_size))
+            return meta, "onnx", total_b, None
         total_b = woop_p.stat().st_size
         return meta, task, total_b, None
 
@@ -244,6 +268,9 @@ class WooperEngine:
                 if isinstance(slot.runner, ImageGenRunner):
                     out_img = output_image or str(Path.home() / "Desktop" / "wooper_output.png")
                     res = slot.runner.generate(prompt=prompt, output_path=out_img, width=width, height=height, steps=steps)
+                elif isinstance(slot.runner, UniversalONNXRunner):
+                    out_img = output_image or str(Path.home() / "Desktop" / "wooper_output.png")
+                    res = slot.runner.generate(prompt=prompt, image_path=image_path, output_image=out_img)
                 else:
                     res = slot.runner.generate(prompt=prompt, image_path=image_path, max_new_tokens=max_new_tokens)
             return {**info, **res}

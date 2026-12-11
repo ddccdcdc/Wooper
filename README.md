@@ -4,7 +4,7 @@
   <img src="assets/wooper_logo_original.png" alt="Wooper Logo" width="180" />
 </p>
 
-**Wooper (`v0.3.3`)** is a standalone, universal AI inference engine and server built around the `.woop` (Ortho-BitTensor) format. It runs models through native C++/CUDA and C++ CPU cores while automatically balancing memory across GPU VRAM and system RAM — with **no system Python, Visual C++ Redistributable, C++ compiler, or CUDA toolkit required**.
+**Wooper (`v0.3.4`)** is a standalone, universal AI inference engine and server built around the `.woop` (Ortho-BitTensor) format. It runs models through native C++/CUDA and C++ CPU cores while automatically balancing memory across GPU VRAM and system RAM — with **no system Python, Visual C++ Redistributable, C++ compiler, or CUDA toolkit required**.
 
 ---
 
@@ -41,9 +41,9 @@ bash ./scripts/install.sh
 | Command | Description | Example |
 |---|---|---|
 | `wooper doctor` | Check GPU, driver, native C++/CUDA engines, and memory | `wooper.exe doctor` |
-| `wooper serve` | Start the OpenAI-compatible & enterprise inference server | `wooper.exe serve --port 11435` |
-| `wooper convert` | Convert Safetensors, HF, PyTorch, GGUF, or ONNX to `.woop` | `wooper.exe convert ./model --name my-model --bits 8` |
-| `wooper run` | Run a model (chat, prompt, OCR/VLM, or image generation) | `wooper.exe run my-model --prompt "Hello!"` |
+| `wooper serve [model]` | Start the inference server (optionally pre-loading a model) | `wooper serve ./model.onnx --port 11435` |
+| `wooper convert` | Convert Safetensors, HF, PyTorch, GGUF, or ONNX to `.woop` | `wooper convert ./model --name my-model --bits 8` |
+| `wooper run` | Run any model (chat, prompt, ONNX background removal, OCR, image gen) | `wooper run u2netp.onnx -i photo.jpg -o out.png` |
 | `wooper load` | Pre-load a model into a running server (`--pin` prevents eviction) | `wooper.exe load my-model --pin` |
 | `wooper unload` | Unload one or all resident models from the server | `wooper.exe unload --all` |
 | `wooper list` | List all `.woop` models in the local registry | `wooper.exe list` |

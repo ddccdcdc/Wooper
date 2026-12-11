@@ -189,15 +189,26 @@ class UniversalConverter:
         return self._convert_tensor_dict(sd, meta, out_p, bits, min_dim, max_k, t0)
 
     def _convert_onnx(self, onnx_path: Path, out_p: Path, bits, min_dim, max_k, t0):
-        import onnx
-        from onnx import numpy_helper
-        model = onnx.load(str(onnx_path))
-        sd = {}
-        for init in model.graph.initializer:
-            arr = numpy_helper.to_array(init)
-            sd[init.name + (".weight" if arr.ndim == 2 and not init.name.endswith(".weight") else "")] = torch.from_numpy(arr.copy())
-        meta = {"source_kind": "onnx", "source_path": str(onnx_path.resolve())}
-        return self._convert_tensor_dict(sd, meta, out_p, bits, min_dim, max_k, t0)
+        total_bytes = onnx_path.stat().st_size
+        meta = {
+            "source_kind": "onnx",
+            "task": "onnx",
+            "source_path": str(onnx_path.resolve()),
+            "total_source_bytes": total_bytes,
+            "bits": str(bits),
+        }
+        writer = WoopWriter(out_p, meta)
+        writer.finalize()
+        return {
+            "woop_path": str(out_p),
+            "source_kind": "onnx",
+            "orig_mb": total_bytes / (1024 ** 2),
+            "woop_mb": total_bytes / (1024 ** 2),
+            "compression": 1.0,
+            "obt_tensors": 0,
+            "raw_tensors": 0,
+            "elapsed_sec": time.perf_counter() - t0,
+        }
 
     def _convert_gguf(self, info: Dict[str, Any], out_p: Path, bits, t0):
         """

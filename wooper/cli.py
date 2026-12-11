@@ -63,6 +63,7 @@ def _print_update_notice(online: bool = True):
 
 @app.command()
 def serve(
+    model: Optional[str] = typer.Argument(None, help="Optional model name, path, or URL to pre-load on startup"),
     host: str = typer.Option("0.0.0.0", help="Bind host address"),
     port: int = typer.Option(11435, help="Bind HTTP port"),
     max_models: int = typer.Option(4, "--max-models", help="Maximum models resident in memory simultaneously"),
@@ -72,7 +73,7 @@ def serve(
     config_file: Optional[str] = typer.Option(None, "--config", help="Path to enterprise JSON config file"),
     no_update_check: bool = typer.Option(False, help="Skip startup update check"),
 ):
-    """Launch the Wooper Enterprise AI inference server (multi-model, concurrent, OpenAI & Prometheus)."""
+    """Launch the Wooper Enterprise AI inference server (optionally pre-loading a model)."""
     import uvicorn
     from .server.app import create_app
 
@@ -87,21 +88,19 @@ def serve(
         cfg.api_keys.append(api_key)
 
     doc = run_doctor()
-    print(
-        render_banner(
-            subtitle="Enterprise AI Inference Server",
-            extra_lines=[
-                f"\x1b[38;2;52;211;153mGPU:\x1b[0m     {doc['gpu']} ({doc['gpu_sm']}, Driver {doc['driver']})",
-                f"\x1b[38;2;52;211;153mMemory:\x1b[0m  VRAM {doc['vram_gb']} | RAM {doc['ram_gb']}",
-                f"\x1b[38;2;52;211;153mPool:\x1b[0m    Up to {cfg.max_loaded_models} concurrent models | {cfg.max_concurrent_requests} concurrent reqs",
-                f"\x1b[38;2;251;191;36mListen:\x1b[0m  http://{host}:{port}  (OpenAI, SSE, /metrics, /health/ready)",
-            ],
-        )
-    )
+    extra = [
+        f"\x1b[38;2;52;211;153mGPU:\x1b[0m     {doc['gpu']} ({doc['gpu_sm']}, Driver {doc['driver']})",
+        f"\x1b[38;2;52;211;153mMemory:\x1b[0m  VRAM {doc['vram_gb']} | RAM {doc['ram_gb']}",
+        f"\x1b[38;2;52;211;153mPool:\x1b[0m    Up to {cfg.max_loaded_models} concurrent models | {cfg.max_concurrent_requests} concurrent reqs",
+        f"\x1b[38;2;251;191;36mListen:\x1b[0m  http://{host}:{port}  (OpenAI, SSE, /api/run, /metrics, /health/ready)",
+    ]
+    if model:
+        extra.append(f"\x1b[38;2;96;165;250mModel:\x1b[0m   Pre-loading {model}...")
+    print(render_banner(subtitle="Enterprise AI Inference Server", extra_lines=extra))
     if not no_update_check:
         _print_update_notice(online=True)
 
-    uvicorn.run(create_app(config=cfg), host=host, port=port, log_level="info")
+    uvicorn.run(create_app(config=cfg, startup_model=model), host=host, port=port, log_level="info")
 
 
 @app.command()
@@ -173,23 +172,23 @@ def convert(
 
 @app.command()
 def run(
-    model: str = typer.Argument(..., help="Registered model name or path to any model"),
-    prompt: Optional[str] = typer.Option(None, "--prompt", "-p", help="Single-shot prompt"),
-    image: Optional[str] = typer.Option(None, "--image", "-i", help="Input image path for VLM/OCR models"),
-    output_image: Optional[str] = typer.Option(None, "--output", "-o", help="Output image path for image-gen models"),
+    model: str = typer.Argument(..., help="Registered model name, local path, or direct URL"),
+    prompt: Optional[str] = typer.Option(None, "--prompt", "-p", help="Single-shot text prompt"),
+    image: Optional[str] = typer.Option(None, "--image", "-i", help="Input image path or URL (for background removal, vision, VLM/OCR)"),
+    output_image: Optional[str] = typer.Option(None, "--output", "-o", help="Output image path (default: Desktop/wooper_output.png)"),
     max_tokens: int = typer.Option(128, "--max-tokens", help="Max tokens to generate"),
     width: int = typer.Option(512, "--width", "-W", help="Image width (for image-gen)"),
     height: int = typer.Option(512, "--height", "-H", help="Image height (for image-gen)"),
     steps: int = typer.Option(4, "--steps", help="Diffusion steps (for image-gen)"),
 ):
-    """Run any model (interactive chat, single prompt, VLM OCR, or image generation)."""
+    """Run any model (chat, prompt, background removal / ONNX vision, VLM OCR, or image generation)."""
     print(render_banner(subtitle=f"Running Model: {model}"))
     eng = WooperEngine()
     try:
-        if prompt is not None:
+        if prompt is not None or image is not None:
             res = eng.run(
                 model_ref=model,
-                prompt=prompt,
+                prompt=prompt or "",
                 image_path=image,
                 output_image=output_image,
                 max_new_tokens=max_tokens,

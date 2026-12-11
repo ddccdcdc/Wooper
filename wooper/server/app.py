@@ -1,5 +1,5 @@
 """
-Wooper Enterprise HTTP Inference Server (v0.3.3):
+Wooper Enterprise HTTP Inference Server (v0.3.4):
   - Concurrent multi-user async request handling with global concurrency semaphore
   - Simultaneous multi-model residency (/api/load, /api/unload, /api/ps)
   - Full OpenAI API compatibility:
@@ -76,9 +76,22 @@ class ImageGenRequest(BaseModel):
     steps: int = 4
 
 
-def create_app(engine: Optional[WooperEngine] = None, config: Optional[EnterpriseConfig] = None) -> FastAPI:
+class RunRequest(BaseModel):
+    model: str
+    prompt: str = ""
+    image: Optional[str] = None
+    output: Optional[str] = None
+    max_tokens: int = 128
+    width: int = 512
+    height: int = 512
+    steps: int = 4
+
+
+def create_app(engine: Optional[WooperEngine] = None, config: Optional[EnterpriseConfig] = None, startup_model: Optional[str] = None) -> FastAPI:
     cfg = config or EnterpriseConfig.from_env_and_file()
     eng = engine or WooperEngine(max_loaded_models=cfg.max_loaded_models)
+    if startup_model:
+        eng.load_model(startup_model, pinned=True)
     limiter = TokenBucketRateLimiter(cfg.rate_limit_rpm)
     metrics = MetricsRegistry()
     sem = asyncio.Semaphore(cfg.max_concurrent_requests)
@@ -282,6 +295,36 @@ def create_app(engine: Optional[WooperEngine] = None, config: Optional[Enterpris
             raise HTTPException(status_code=507, detail=str(e))
         except Exception as e:
             metrics.record_request("/v1/images/generations", 500, time.perf_counter() - t0)
+            raise HTTPException(status_code=500, detail=str(e))
+        finally:
+            metrics.dec_active()
+
+    @app.post("/api/run")
+    @app.post("/v1/images/remove-background")
+    async def run_universal(req: RunRequest, request: Request, client_id: str = Depends(verify_auth_and_rate)):
+        """Universal one-call inference endpoint (LLM, VLM, Image Gen, ONNX background removal)."""
+        t0 = time.perf_counter()
+        metrics.inc_active()
+        try:
+            async with sem:
+                res = await asyncio.to_thread(
+                    eng.run,
+                    req.model,
+                    req.prompt,
+                    req.image,
+                    req.output,
+                    req.max_tokens,
+                    req.width,
+                    req.height,
+                    req.steps,
+                )
+            metrics.record_request("/api/run", 200, time.perf_counter() - t0)
+            return res
+        except InsufficientMemoryError as e:
+            metrics.record_request("/api/run", 507, time.perf_counter() - t0)
+            raise HTTPException(status_code=507, detail=str(e))
+        except Exception as e:
+            metrics.record_request("/api/run", 500, time.perf_counter() - t0)
             raise HTTPException(status_code=500, detail=str(e))
         finally:
             metrics.dec_active()
