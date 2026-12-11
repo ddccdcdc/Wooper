@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wooper-engine"
+version = "2.0.0"
+description = "Wooper — Universal High-Speed AI Inference Engine powered by Ortho-BitTensor (.woop)"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.3.0",
+    "transformers>=4.45.0",
+    "safetensors>=0.4.0",
+    "gguf>=0.10.0",
+    "fastapi>=0.110.0",
+    "uvicorn>=0.29.0",
+    "rich>=13.7.0",
+    "typer>=0.12.0",
+    "psutil>=5.9.0",
+    "pillow>=10.0.0",
+]
+
+[project.scripts]
+wooper = "wooper.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["wooper*"]

@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+dist/
+build/
+
+# Native build artifacts
+*.obj
+*.lib
+*.exp
+*.pdb
+
+# Wooper runtime & local state
+.wooper_registry/
+wooper.json
+*.woop
+*.jsonl
+*.log
