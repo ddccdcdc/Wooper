@@ -8,6 +8,8 @@
 
 ## Installation
 
+No pre-installed Python, C++ compiler, or CUDA toolkit is required — the installer sets up everything automatically (Python, isolated virtual environment, GPU/CPU runtime, and CLI `PATH`):
+
 **Windows:**
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1

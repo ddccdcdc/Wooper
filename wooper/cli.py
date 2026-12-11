@@ -35,6 +35,19 @@ app = typer.Typer(
 console = Console()
 
 
+def _version_callback(value: bool):
+    if value:
+        print(f"Wooper v{__version__}")
+        raise typer.Exit()
+
+
+@app.callback()
+def _main_callback(
+    version: bool = typer.Option(False, "--version", "-V", callback=_version_callback, is_eager=True, help="Show Wooper version and exit."),
+):
+    pass
+
+
 def _print_update_notice(online: bool = True):
     try:
         rep = check_updates(online=online, timeout=1.5)
