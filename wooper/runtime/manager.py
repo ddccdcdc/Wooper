@@ -108,7 +108,8 @@ class WooperEngine:
         p = Path(model_ref)
         if p.exists():
             info = detect_model_format(p)
-            if info["kind"] == "woop":
+            kind = info["kind"]
+            if kind == "woop":
                 with WoopReader(p) as r:
                     return {
                         "name": p.stem,
@@ -116,27 +117,67 @@ class WooperEngine:
                         "source_path": r.metadata.get("source_dir") or r.metadata.get("source_path"),
                         "metadata": r.metadata,
                     }
-            conv = self.convert_and_register(p, bits=8)
-            return self.registry.get(conv["name"])
+            # Run directly in native format — never auto-convert unless the user explicitly runs `wooper convert`!
+            total_b = p.stat().st_size if p.is_file() else sum(f.stat().st_size for f in p.rglob("*") if f.is_file())
+            meta: Dict[str, Any] = {
+                "source_kind": kind,
+                "source_path": str(p.resolve()),
+                "total_source_bytes": total_b,
+            }
+            if kind == "onnx":
+                meta["task"] = "onnx"
+            elif kind == "diffusion_gguf_dir":
+                meta["task"] = "text-to-image"
+                main_gguf = info["ggufs"][0]
+                meta["main_gguf"] = str(main_gguf.resolve())
+                meta["diffusion_model"] = str(main_gguf.resolve())
+                te_dir, vae_dir = p / "text_encoders", p / "vae"
+                if te_dir.exists():
+                    tes = sorted(te_dir.glob("*.gguf")) + sorted(te_dir.glob("*.safetensors"))
+                    if tes:
+                        meta["text_encoder"] = str(tes[0].resolve())
+                if vae_dir.exists():
+                    vaes = sorted(vae_dir.glob("*.safetensors")) + sorted(vae_dir.glob("*.gguf"))
+                    if vaes:
+                        meta["vae"] = str(vaes[0].resolve())
+            elif kind in ("gguf_file", "llm_gguf_dir"):
+                meta["task"] = "llm"
+                main_gguf = p if kind == "gguf_file" else info["ggufs"][0]
+                meta["main_gguf"] = str(main_gguf.resolve())
+            else:
+                meta["task"] = info.get("task", "llm")
+                if p.is_dir():
+                    meta["source_dir"] = str(p.resolve())
+            return {
+                "name": p.stem.lower().replace(" ", "-"),
+                "woop_path": None,
+                "source_path": str(p.resolve()),
+                "metadata": meta,
+            }
         raise FileNotFoundError(f"Model '{model_ref}' not found in Wooper registry or filesystem.")
 
     def _get_metadata_and_sizes(self, entry: Dict[str, Any]):
-        woop_p = Path(entry["woop_path"])
-        with WoopReader(woop_p) as r:
-            meta = dict(r.metadata)
+        if entry.get("woop_path"):
+            woop_p = Path(entry["woop_path"])
+            with WoopReader(woop_p) as r:
+                meta = dict(r.metadata)
+            fallback_b = woop_p.stat().st_size
+        else:
+            meta = dict(entry.get("metadata", {}))
+            fallback_b = int(meta.get("total_source_bytes", 0))
         task = meta.get("task", "llm")
         if task == "text-to-image":
-            total_b = int(meta.get("total_source_bytes", 0))
+            total_b = int(meta.get("total_source_bytes", fallback_b))
             diff_p = Path(meta.get("diffusion_model", ""))
             peak_b = diff_p.stat().st_size if diff_p.exists() else total_b
             return meta, task, total_b, peak_b
         if meta.get("source_kind") in ("gguf_file", "llm_gguf_dir"):
-            total_b = int(meta.get("total_source_bytes", woop_p.stat().st_size))
+            total_b = int(meta.get("total_source_bytes", fallback_b))
             return meta, "llm", total_b, None
         if meta.get("source_kind") in ("onnx", "onnx_dir"):
-            total_b = int(meta.get("total_source_bytes", woop_p.stat().st_size))
+            total_b = int(meta.get("total_source_bytes", fallback_b))
             return meta, "onnx", total_b, None
-        total_b = woop_p.stat().st_size
+        total_b = int(meta.get("total_source_bytes", fallback_b))
         return meta, task, total_b, None
 
     def _evict_one_lru(self) -> Optional[str]:
@@ -219,7 +260,7 @@ class WooperEngine:
                 load_stats = runner.load()
             else:
                 src = meta.get("main_gguf") or meta.get("source_dir") or entry["source_path"]
-                woop_p = None if meta.get("source_kind") in ("gguf_file", "llm_gguf_dir") else entry["woop_path"]
+                woop_p = None if meta.get("source_kind") in ("gguf_file", "llm_gguf_dir") else entry.get("woop_path")
                 runner = LLMRunner(source_path=src, plan=plan, woop_path=woop_p, bits=bits or entry.get("bits", 8))
                 load_stats = runner.load()
 

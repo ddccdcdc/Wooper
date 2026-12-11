@@ -1,5 +1,5 @@
 """Wooper — Universal High-Speed AI Inference Engine powered by Ortho-BitTensor (.woop)."""
 
-__version__ = "0.3.4"
+__version__ = "0.3.5"
 __format_version__ = 1
 __engine_name__ = "Wooper"

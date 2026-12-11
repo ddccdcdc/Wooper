@@ -1,7 +1,7 @@
 """
 Wooper Public CLI (Ollama-style command-line interface):
   wooper serve          — Launch the Wooper HTTP inference server (displays logo & update check)
-  wooper run <model>    — Run a model (auto-converts to .woop on first use; chat, OCR, or image gen)
+  wooper run <model>    — Run any model directly in its native format (or as .woop if converted)
   wooper convert <src>  — Convert any model (Safetensors/HF/PyTorch/GGUF/ONNX) to .woop format
   wooper list           — List all converted .woop models in the local registry
   wooper ps             — Show live GPU VRAM, System RAM, and active model status
