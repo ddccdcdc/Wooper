@@ -38,6 +38,14 @@ TRACKED_PACKAGES = CORE_PACKAGES + [
 ]
 
 
+def _pip_install_cmd(*args: str) -> List[str]:
+    """Use bundled ultra-fast uv.exe if present in private runtime, else standard pip."""
+    uv_exe = Path(sys.executable).resolve().parent / ("uv.exe" if sys.platform == "win32" else "uv")
+    if uv_exe.exists():
+        return [str(uv_exe), "pip", "install", "--python", sys.executable, *args]
+    return [sys.executable, "-m", "pip", "install", *args]
+
+
 def _ensure_os_ssl():
     """Use OS certificate store (e.g. Windows SChannel) via truststore when available."""
     try:
@@ -177,7 +185,7 @@ def apply_updates(components: List[str] | None = None) -> Dict[str, Any]:
                             with zf.open(member) as src_f, open(dest, "wb") as dst_f:
                                 shutil.copyfileobj(src_f, dst_f)
                     subprocess.run(
-                        [sys.executable, "-m", "pip", "install", "-e", str(repo_root), "--no-build-isolation", "--no-deps", "--quiet"],
+                        _pip_install_cmd("-e", str(repo_root), "--no-build-isolation", "--no-deps"),
                         capture_output=True,
                         text=True,
                     )
@@ -188,7 +196,7 @@ def apply_updates(components: List[str] | None = None) -> Dict[str, Any]:
         if pkg == "torch":
             # Protect CUDA-matched PyTorch builds from accidental CPU-only downgrade
             continue
-        cmd = [sys.executable, "-m", "pip", "install", "--upgrade", pkg]
+        cmd = _pip_install_cmd("--upgrade", pkg)
         proc = subprocess.run(cmd, capture_output=True, text=True)
         if proc.returncode == 0:
             upgraded.append(item)

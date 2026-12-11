@@ -342,8 +342,9 @@ def setup():
     print(render_banner(subtitle="Automated Setup"))
     doc = run_doctor()
     if doc["missing_packages"]:
+        from .updater import _pip_install_cmd
         console.print(f"[yellow]Installing missing packages:[/yellow] {', '.join(doc['missing_packages'])}")
-        subprocess.check_call([sys.executable, "-m", "pip", "install", *doc["missing_packages"]])
+        subprocess.check_call(_pip_install_cmd(*doc["missing_packages"]))
     if not doc["native_cuda_dll"]:
         build_script = Path(__file__).resolve().parent.parent / "scripts" / "build_native.ps1"
         console.print(f"[yellow]Compiling native CUDA engine via {build_script}...[/yellow]")

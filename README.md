@@ -4,7 +4,7 @@
   <img src="assets/wooper_logo_original.png" alt="Wooper Logo" width="180" />
 </p>
 
-**Wooper (`v0.3.1`)** is a standalone, universal AI inference engine and server built around the `.woop` (Ortho-BitTensor) format. It runs models through native C++/CUDA and C++ CPU cores while automatically balancing memory across GPU VRAM and system RAM — with **no system Python, Visual C++ Redistributable, C++ compiler, or CUDA toolkit required**.
+**Wooper (`v0.3.2`)** is a standalone, universal AI inference engine and server built around the `.woop` (Ortho-BitTensor) format. It runs models through native C++/CUDA and C++ CPU cores while automatically balancing memory across GPU VRAM and system RAM — with **no system Python, Visual C++ Redistributable, C++ compiler, or CUDA toolkit required**.
 
 ---
 
