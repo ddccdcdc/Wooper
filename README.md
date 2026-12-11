@@ -1,7 +1,7 @@
 # Wooper
 
 <p align="center">
-  <img src="assets/wooper_logo_nobg.png" alt="Wooper Logo" width="180" />
+  <img src="assets/wooper_logo_original.png" alt="Wooper Logo" width="180" />
 </p>
 
 **Wooper** is a universal AI inference engine and server built around the `.woop` (Ortho-BitTensor) format. It converts models from standard formats into `.woop` and executes them through native C++/CUDA and C++ CPU cores, automatically balancing memory across GPU VRAM and system RAM.

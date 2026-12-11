@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wooper-engine"
-version = "2.0.0"
+version = "0.1.0"
 description = "Wooper — Universal High-Speed AI Inference Engine powered by Ortho-BitTensor (.woop)"
 readme = "README.md"
 license = {text = "MIT"}
