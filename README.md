@@ -4,43 +4,65 @@
   <img src="assets/wooper_logo_original.png" alt="Wooper Logo" width="180" />
 </p>
 
-**Wooper** is a universal AI inference engine and server built around the `.woop` (Ortho-BitTensor) format. It converts models from standard formats into `.woop` and executes them through native C++/CUDA and C++ CPU cores, automatically balancing memory across GPU VRAM and system RAM.
+**Wooper (`v0.3.0`)** is a standalone, universal AI inference engine and server built around the `.woop` (Ortho-BitTensor) format. It runs models through native C++/CUDA and C++ CPU cores while automatically balancing memory across GPU VRAM and system RAM — with **no system Python, C++ compiler, or CUDA toolkit required**.
 
-## Installation
+---
 
-No pre-installed Python, C++ compiler, or CUDA toolkit is required — the installer sets up everything automatically (Python, isolated virtual environment, GPU/CPU runtime, and CLI `PATH`):
+## Download & Installation
 
-**Windows:**
+### Option 1: Standalone `wooper.exe` (Windows — Zero Prerequisites)
+1. Download the repository or release archive from [GitHub Releases](https://github.com/ddccdcdc/Wooper/releases) (or clone via `git clone https://github.com/ddccdcdc/Wooper.git`).
+2. Run `wooper.exe` directly from the `Wooper` folder — on first launch it automatically uses its self-contained private runtime inside `Wooper/runtime/` without touching your system Python:
 ```powershell
+.\wooper.exe doctor
+```
+
+### Option 2: Automated Installer (Windows / Linux / macOS)
+
+**Windows (PowerShell):**
+```powershell
+git clone https://github.com/ddccdcdc/Wooper.git
+cd Wooper
 powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1
 ```
 
 **Linux / macOS:**
 ```bash
+git clone https://github.com/ddccdcdc/Wooper.git
+cd Wooper
 bash ./scripts/install.sh
 ```
 
-## Usage
+---
 
-Check your environment and GPU setup:
-```bash
-wooper doctor
-```
+## Commands Reference
 
-Convert any model (Safetensors, HuggingFace, PyTorch, GGUF, or ONNX) to `.woop`:
-```bash
-wooper convert /path/to/model --name my-model
-```
+| Command | Description | Example |
+|---|---|---|
+| `wooper doctor` | Check GPU, driver, native C++/CUDA engines, and memory | `wooper.exe doctor` |
+| `wooper serve` | Start the OpenAI-compatible & enterprise inference server | `wooper.exe serve --port 11435` |
+| `wooper convert` | Convert Safetensors, HF, PyTorch, GGUF, or ONNX to `.woop` | `wooper.exe convert ./model --name my-model --bits 8` |
+| `wooper run` | Run a model (chat, prompt, OCR/VLM, or image generation) | `wooper.exe run my-model --prompt "Hello!"` |
+| `wooper load` | Pre-load a model into a running server (`--pin` prevents eviction) | `wooper.exe load my-model --pin` |
+| `wooper unload` | Unload one or all resident models from the server | `wooper.exe unload --all` |
+| `wooper list` | List all `.woop` models in the local registry | `wooper.exe list` |
+| `wooper ps` | Show live GPU VRAM, system RAM, and loaded models | `wooper.exe ps` |
+| `wooper show` | Inspect metadata and compression stats of a model | `wooper.exe show my-model` |
+| `wooper rm` | Remove a model from the local registry | `wooper.exe rm my-model` |
+| `wooper bench` | Benchmark native CUDA OBT-4 / OBT-8 Tensor Cores vs FP16/FP32 | `wooper.exe bench --size 4096` |
+| `wooper config` | Generate (`init`) or inspect (`show`) enterprise server config | `wooper.exe config init` |
+| `wooper update` | Check for library/driver updates and upgrade (`--apply`) | `wooper.exe update --apply` |
+| `wooper --version` | Print the installed Wooper version | `wooper.exe --version` |
 
-Run a model from the command line:
-```bash
-wooper run my-model --prompt "Hello!"
-```
+### Server API Endpoints (`wooper serve`)
+- `POST /v1/chat/completions` (OpenAI-compatible JSON & SSE `stream: true`)
+- `POST /v1/completions`
+- `POST /v1/images/generations`
+- `GET /v1/models`
+- `POST /api/convert`, `POST /api/load`, `POST /api/unload`, `GET /api/tags`, `GET /api/ps`, `GET /api/system`
+- `GET /metrics` (Prometheus), `GET /health/live`, `GET /health/ready`
 
-Start the inference server:
-```bash
-wooper serve --port 11435
-```
+---
 
 ## License
 
