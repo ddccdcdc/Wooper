@@ -4,7 +4,7 @@
   <img src="assets/wooper_logo_original.png" alt="Wooper Logo" width="180" />
 </p>
 
-**Wooper (`v0.3.0`)** is a standalone, universal AI inference engine and server built around the `.woop` (Ortho-BitTensor) format. It runs models through native C++/CUDA and C++ CPU cores while automatically balancing memory across GPU VRAM and system RAM — with **no system Python, C++ compiler, or CUDA toolkit required**.
+**Wooper (`v0.3.1`)** is a standalone, universal AI inference engine and server built around the `.woop` (Ortho-BitTensor) format. It runs models through native C++/CUDA and C++ CPU cores while automatically balancing memory across GPU VRAM and system RAM — with **no system Python, Visual C++ Redistributable, C++ compiler, or CUDA toolkit required**.
 
 ---
 
@@ -12,10 +12,11 @@
 
 ### Option 1: Standalone `wooper.exe` (Windows — Zero Prerequisites)
 1. Download the repository or release archive from [GitHub Releases](https://github.com/ddccdcdc/Wooper/releases) (or clone via `git clone https://github.com/ddccdcdc/Wooper.git`).
-2. Run `wooper.exe` directly from the `Wooper` folder — on first launch it automatically uses its self-contained private runtime inside `Wooper/runtime/` without touching your system Python:
+2. Run `wooper.exe` directly from the `Wooper` folder — on first launch it automatically installs the Microsoft Visual C++ Redistributable (if missing), builds its self-contained private runtime inside `Wooper/runtime/`, and registers `wooper` globally on your User `PATH`:
 ```powershell
 .\wooper.exe doctor
 ```
+After first launch, open any terminal and run `wooper` globally (e.g. `wooper serve`, `wooper doctor`, `wooper update`).
 
 ### Option 2: Automated Installer (Windows / Linux / macOS)
 
@@ -51,7 +52,7 @@ bash ./scripts/install.sh
 | `wooper rm` | Remove a model from the local registry | `wooper.exe rm my-model` |
 | `wooper bench` | Benchmark native CUDA OBT-4 / OBT-8 Tensor Cores vs FP16/FP32 | `wooper.exe bench --size 4096` |
 | `wooper config` | Generate (`init`) or inspect (`show`) enterprise server config | `wooper.exe config init` |
-| `wooper update` | Check for library/driver updates and upgrade (`--apply`) | `wooper.exe update --apply` |
+| `wooper update` | Check for Wooper (GitHub) & library updates and upgrade (`--apply`) | `wooper.exe update --apply` |
 | `wooper --version` | Print the installed Wooper version | `wooper.exe --version` |
 
 ### Server API Endpoints (`wooper serve`)

@@ -4,10 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wooper-engine"
-version = "0.3.0"
+version = "0.3.1"
 description = "Wooper — Universal High-Speed AI Inference Engine powered by Ortho-BitTensor (.woop)"
 readme = "README.md"
-license = {text = "MIT"}
+license = "MIT"
 requires-python = ">=3.10"
 dependencies = [
     "torch>=2.3.0",
